@@ -236,6 +236,32 @@ def test_each_answered_poll_is_the_live_datasets_liveness_while_a_want_stands(
     assert all(i.venue_id == "" for i in items)
 
 
+def test_the_daily_datasets_liveness_is_the_poll_that_confirmed_its_forming_day(
+    tmp_path: Path,
+) -> None:
+    # The daily dataset's forming day is kept current only for a standing
+    # want on it (keep_daily); each time it is, the last poll TrueFX answered
+    # confirms the rows just recorded, so that poll is the daily dataset's
+    # liveness, once a poll. No standing want on daily: nothing is confirmed.
+    lake = recorder()
+    work = work_on(lake, tmp_path)
+    ticks = iter(range(LATER_NS, LATER_NS + 100 * 10**9, 10**9))
+    work.clock_ns = work.client.clock_ns = lambda: next(ticks)
+    asyncio.run(work.poll_once())
+    asyncio.run(work.keep_daily())
+    assert lake.on("RecordLiveness") == []
+    hear(lake, work, want("WNT-1", "daily", ["LCL-EUR"], data_type="", standing=True))
+    asyncio.run(work.keep_daily())
+    asyncio.run(work.keep_daily())  # no poll between: nothing new to confirm
+    asyncio.run(work.poll_once())
+    polled = work.client.health.last_ok_ns
+    asyncio.run(work.keep_daily())
+    items = [item for sent in lake.on("RecordLiveness") for item in sent.liveness]
+    assert [i.dataset for i in items] == [f"{INSTANCE}:daily"] * 2
+    assert items[-1].alive_at_ns == polled
+    assert items[0].alive_at_ns < polled
+
+
 def test_a_subject_another_source_resolved_is_named_by_reading_its_record(
     tmp_path: Path,
 ) -> None:

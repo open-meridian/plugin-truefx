@@ -44,7 +44,9 @@ recorded as the dataset's sign of life, once a poll. With a TrueFX username
 the session answers only the pairs that moved, so a quiet second still
 confirms the quotes in force, and a quote unchanged for a while is not taken
 as stale while TrueFX keeps answering. When TrueFX stops answering, nothing
-is recorded, and the quotes age.
+is recorded, and the quotes age. While a reader keeps the daily dataset
+current, each time its forming day is recorded, the poll that confirmed it is
+recorded as the daily dataset's sign of life.
 
 ## What a rate means here
 
