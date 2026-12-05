@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The daily dataset records its liveness: the poll that confirmed its forming day, while a standing want keeps it current.
+
 ## 0.7.1
 
 SDK 0.37.1: waits for a lost sidecar; a raw record kept from two threads at

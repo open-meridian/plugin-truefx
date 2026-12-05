@@ -55,7 +55,9 @@ session answers only the pairs that moved since the last poll, and nothing
 while none did, so a poll answered with nothing is TrueFX's heartbeat: it
 confirms every quote in force, and a reader judges a quote's age from the
 later of its own time and that liveness. Without a standing want the live
-dataset is not kept current, so nothing is confirmed.
+dataset is not kept current, so nothing is confirmed. Likewise, each time a
+standing want keeps the daily dataset's forming day current, the poll that
+confirmed it is the daily dataset's liveness.
 
 **Pushed**: each day the plugin built is recorded once it closes, for every
 pair TrueFX serves this session whose currencies resolved, wanted or not.
@@ -190,9 +192,9 @@ class Work(data.Role):
     pushed: dict[tuple[str, date], int] = field(default_factory=dict)
     #: Subjects whose record names none of TrueFX's currencies.
     unnamed: set[str] = field(default_factory=set)
-    #: The live dataset's liveness last recorded (contract v27): the time of
-    #: the poll TrueFX last answered, as the client kept it.
-    liveness_ns: int = 0
+    #: Each dataset's liveness last recorded (contract v27), by its key: the
+    #: time of the poll TrueFX last answered, as the client kept it.
+    liveness_ns: dict[str, int] = field(default_factory=dict)
     #: From 0.4.0 (contract v28, rulings 424 and 518): the plugin's
     #: `roles.Latency`, where it keeps one -- each row recorded unasked or
     #: for a standing want has its age at the edge recorded, its feed delay --
@@ -751,30 +753,36 @@ class Work(data.Role):
         self.sent_live.update(moved)
         await self.alive()
 
-    async def alive(self) -> bool:
-        """The live dataset's sign of life (contract v27; ruling 418): the
-        last poll TrueFX answered, moved or not, recorded once a poll -- it
-        confirms every quote in force. Whether it was recorded; a poll that
-        failed records nothing, and a refusal is said, never raised."""
+    async def alive(self, key: str = LIVE) -> bool:
+        """A dataset's sign of life (contract v27; ruling 418): the last poll
+        TrueFX answered, moved or not, recorded once a poll -- it confirms
+        the rows just kept current, every quote in force or the forming day.
+        Whether it was recorded; a poll that failed records nothing, and a
+        refusal is said, never raised."""
         alive_ns = self.client.health.last_ok_ns
-        if alive_ns <= self.liveness_ns:
+        if alive_ns <= self.liveness_ns.get(key, 0):
             return False
-        self.liveness_ns = alive_ns
+        self.liveness_ns[key] = alive_ns
         try:
             await self.record_liveness(
-                liveness=[ops.DatasetLiveness(dataset=self.dataset(LIVE), alive_at_ns=alive_ns)]
+                liveness=[ops.DatasetLiveness(dataset=self.dataset(key), alive_at_ns=alive_ns)]
             )
         except (meridian.MeridianError, ValueError) as refused:
-            log.warning("the live dataset's liveness not recorded: %s", refused)
+            log.warning("the %s dataset's liveness not recorded: %s", key, refused)
             return False
         return True
 
     async def keep_daily(self) -> None:
-        """The daily dataset's standing wants: yesterday and the forming day."""
+        """The daily dataset's standing wants: yesterday and the forming day,
+        then the poll that confirmed them recorded as the dataset's liveness."""
         today = self.today()
-        for want in [w for w in self.standing.values() if w.key == DAILY]:
+        wants = [w for w in self.standing.values() if w.key == DAILY]
+        if not wants:
+            return
+        for want in wants:
             await self.record_days(want.subjects, today - timedelta(days=1), today,
                                    want.data_type, want.kinds)  # fmt: skip
+        await self.alive(DAILY)
 
     async def push_closed(self) -> int:
         """Each closed day the book holds that is not pushed yet, or has
