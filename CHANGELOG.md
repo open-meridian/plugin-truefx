@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+SDK 0.38.0, contract 31: runs on a core of contract 31, which refuses older plugins.
 
 - The daily dataset records its liveness: the poll that confirmed its forming day, while a standing want keeps it current.
 
