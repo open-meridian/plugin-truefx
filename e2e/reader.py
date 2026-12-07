@@ -156,14 +156,14 @@ class Reader:
             asked = {"subjects": [meridian.SubjectRef(entity_id=s) for s in query["subject"]],
                      "interval_ns": int(one("interval") or 0)}
             if one("dataset"):
-                asked["sources"] = SourceChoice(named=[one("dataset")])
+                asked["sources"] = SourceChoice(named_datasets=[one("dataset")])
             answer = await self.reporting.list_bars(**asked)
             return {"bars": [bar_json(b) for b in answer.bars],
                     "unanswered": unanswered_json(answer)}
         if path == "/prices":
             asked = {"subjects": [meridian.SubjectRef(entity_id=s) for s in query["subject"]]}
             if one("dataset"):
-                asked["sources"] = SourceChoice(named=[one("dataset")])
+                asked["sources"] = SourceChoice(named_datasets=[one("dataset")])
             if one("kind"):
                 asked["kinds"] = [one("kind")]
             if one("date"):
