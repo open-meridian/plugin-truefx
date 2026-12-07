@@ -13,7 +13,7 @@ It is Open Meridian's first FX data plugin (approved 2026-10-13: "start with
 Oanda and TrueFx"). TrueFX is a service of Integral; its rates are
 indicative, not executable, from Integral's network.
 
-**Status.** 0.7.0, built on open-meridian 0.36.0 (contract 30: TrueFX's
+**Status.** 0.8.0, built on open-meridian 0.38.0, contract 31 (from contract 30, TrueFX's
 terms and pricing described in words, and how a gap in each dataset is
 recovered; contract v29: its work one class for its role, registered with
 `meridian.run`; contract v28: its feed delay reported, its quotes judged at
